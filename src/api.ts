@@ -12,4 +12,65 @@
 //   - removeRequest(id)             DELETE /api/items/:id
 //   ทำสำเร็จแล้ว server ตอบ 204 ไม่มีเนื้อหา (ยกเว้นเพิ่ม) จึงไม่ต้อง res.json()
 
-export {};
+import type { Equipment } from "./types";
+
+async function readError(res: Response, fallback: string): Promise<string> {
+  try {
+    const data = await res.json();
+    return data?.message ?? data?.error ?? fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+export async function getItems(): Promise<Equipment[]> {
+  const res = await fetch("/api/items");
+  if (!res.ok) {
+    throw new Error(`โหลดไม่สำเร็จ (${res.status})`);
+  }
+  return res.json();
+}
+
+export async function addRequest(name: string): Promise<Equipment> {
+  const res = await fetch("/api/items", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ name }),
+  });
+  if (!res.ok) {
+    throw new Error(await readError(res, `เพิ่มไม่สำเร็จ (${res.status})`));
+  }
+  return res.json();
+}
+
+export async function borrowRequest(
+  id: number,
+  userId: string
+): Promise<void> {
+  const res = await fetch(`/api/items/${id}/borrow`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ userId }),
+  });
+  if (!res.ok) {
+    throw new Error(await readError(res, `ยืมไม่สำเร็จ (${res.status})`));
+  }
+}
+
+export async function returnRequest(id: number): Promise<void> {
+  const res = await fetch(`/api/items/${id}/return`, {
+    method: "POST",
+  });
+  if (!res.ok) {
+    throw new Error(await readError(res, `คืนไม่สำเร็จ (${res.status})`));
+  }
+}
+
+export async function removeRequest(id: number): Promise<void> {
+  const res = await fetch(`/api/items/${id}`, {
+    method: "DELETE",
+  });
+  if (!res.ok) {
+    throw new Error(await readError(res, `ลบไม่สำเร็จ (${res.status})`));
+  }
+}

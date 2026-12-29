@@ -7,25 +7,46 @@
 //     ไม่สำเร็จ: ไม่ล้าง ให้ผู้ใช้แก้ข้อความเดิมต่อได้
 //   - ปุ่ม disabled ระหว่างรอ และแสดง <p role="alert"> เมื่อผิดพลาด
 import { useState } from "react";
-import type { SubmitEvent } from "react";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { addRequest } from "../api";
 
 export function AddForm() {
   const [name, setName] = useState("");
+  const queryClient = useQueryClient();
 
-  function handleSubmit(e: SubmitEvent<HTMLFormElement>) {
-    e.preventDefault();
-    // CP3: เขียนต่อตรงนี้
-  }
+  const addMutation = useMutation({
+    mutationFn: (itemName: string) => addRequest(itemName),
+    onSuccess: () => {
+      setName("");
+      return queryClient.invalidateQueries({ queryKey: ["items"] });
+    },
+  });
 
   return (
-    <form onSubmit={handleSubmit}>
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        addMutation.mutate(name);
+      }}
+    >
       <input
+        type="text"
         value={name}
         onChange={(e) => setName(e.target.value)}
         placeholder="ชื่ออุปกรณ์"
-        aria-label="ชื่ออุปกรณ์"
+        disabled={addMutation.isPending}
       />
-      <button type="submit">เพิ่ม</button>
+      <button type="submit" disabled={addMutation.isPending}>
+        เพิ่ม
+      </button>
+
+      {addMutation.isError && (
+        <p role="alert">
+          {addMutation.error instanceof Error
+            ? addMutation.error.message
+            : String(addMutation.error)}
+        </p>
+      )}
     </form>
   );
 }
